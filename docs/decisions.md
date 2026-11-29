@@ -27,7 +27,7 @@ Status is **Accepted** (owner confirmed) or **Proposed** (needs owner confirmati
 ## D3. Language scope
 - **Date:** 2026-11-29 · **Status:** Accepted (CLAUDE.md updated)
 - **Context:** The owner wants no fixed target language. CLAUDE.md originally said the MVP should start with a single language, and listed multi-language support as a non-goal. The evaluation repos (D2) use TypeScript, Rust and Java/Scala.
-- **Decision:** Be language-agnostic at the architecture level by delegating parsing to a multi-language extractor (D6). Bring the earth-kg repo (TypeScript) up end to end first, then relate, then neo4j. Where extraction is weak for a language, fall back to clearly labeled `llm-inferred` edges.
+- **Decision:** Be language-agnostic at the architecture level by delegating parsing to a multi-language extractor (D6). Bring the earth-kg repo (TypeScript) up end to end first, then relate. neo4j is deferred (D13). Where extraction is weak for a language, fall back to clearly labeled `llm-inferred` edges.
 - **Alternatives:** (a) Strict single language, replacing two of the test repos. (b) All three languages at once from day one.
 - **Consequences:** The CLAUDE.md non-goal and the "start with a single language" line have been updated. Extractor quality per language becomes a tracked risk.
 
@@ -45,15 +45,17 @@ Status is **Accepted** (owner confirmed) or **Proposed** (needs owner confirmati
 - **Alternatives:** A relational store or SQLite with edge tables; an in-memory model only.
 - **Consequences:** Queries are written in Cypher. Keep the queries to a portable subset until the store is chosen. Provenance and confidence are edge properties (D6).
 
-## D6. Structure extraction: use an existing tool, not a custom parser
-- **Date:** 2026-11-29 · **Status:** Accepted (tool choice open, pending a spike)
-- **Context:** Building multi-language parsing, symbol resolution and call graphs ourselves is a large problem that is not the product's differentiator ("spend novelty on the model and the experience").
-- **Decision:** Generate the base structure with an existing project, then map its output into our repo model. The candidates to evaluate:
-  - https://github.com/colbymchenry/codegraph
-  - https://github.com/Graphify-Labs/graphify
-  Run a spike on all three evaluation repos and compare: language coverage, whether edges can be tagged `static-resolved` vs. inferred, whether output includes file and line ranges (needed for citations), determinism, runtime on neo4j, license.
-- **Alternatives:** A custom extractor built on tree-sitter plus language servers; language-specific tooling for each language.
-- **Consequences:** The repo model needs an adapter layer so the extractor stays replaceable. Any edge whose resolution method the tool cannot report gets labeled conservatively (not `static-resolved`).
+## D6. Structure extraction: graphify
+- **Date:** 2026-11-29 · **Status:** Accepted (spike complete; see `spike/extractors/RESULTS.md`)
+- **Context:** Building multi-language parsing, symbol resolution and call graphs ourselves is a large problem that is not the product's differentiator ("spend novelty on the model and the experience"). We compared two existing tools, [codegraph](https://github.com/colbymchenry/codegraph) 1.6.2 and [graphify](https://github.com/Graphify-Labs/graphify) (graphifyy 0.9.109), on earth-kg and relate.
+- **Decision:** Use **graphify** (Apache-2.0), pinned, running offline in Docker with `extract --code-only`. Map its output into our repo model through an adapter. Its `EXTRACTED` edges map to `static-resolved` and its `INFERRED` edges to `static-heuristic` (D12).
+- **Why:** On relate, codegraph recorded 2,516 cross-crate edges that looked wrong, with no tag (std-library calls like `insert`/`from`/`first` linked to unrelated project functions). graphify had 2. Hand-checks found about 4 of 14 codegraph edges wrong vs. about 1 of 14 for graphify. graphify also used 0.8 GB peak memory vs. 2.7 GB, and tags every edge. Precision beats recall, because a confidently wrong guide is worse than no guide.
+- **Alternatives:** codegraph (better spans and route detection, worse precision and memory); a custom tree-sitter plus language-server extractor.
+- **Consequences:** Gaps we must fill ourselves:
+  1. **Spans:** graphify records start lines only. Add a tree-sitter pass that computes end lines for each symbol, so citations cover the whole function.
+  2. **Entry points:** graphify detects none. Detect trailheads ourselves (e.g. Next.js routes, `package.json` scripts, `Cargo.toml` bin targets, `main` functions).
+  3. **Edge verification:** graphify's tags aren't fully reliable (e.g. a `Vec::push` was resolved to `TypedBuffer::push` as `EXTRACTED`). The verification pass must recheck call edges against the source, not just citation line numbers, and downgrade them when the check fails.
+  - The adapter keeps the extractor replaceable.
 
 ## D7. Delivery: web app
 - **Date:** 2026-11-29 · **Status:** Accepted
@@ -110,3 +112,10 @@ Status is **Accepted** (owner confirmed) or **Proposed** (needs owner confirmati
   - `llm-inferred`
 - **Alternatives:** Fold heuristic edges into `static-resolved` (overstates certainty), or into `llm-inferred` (understates it, and confuses the source of the claim).
 - **Consequences:** Every extractor adapter must map its native tags onto these four labels, conservatively when unsure. Probes can upgrade `static-heuristic` to `dynamically-observed`. The UI and voice need a distinct "the analyzer matched this by pattern" register.
+
+## D13. Defer neo4j as an evaluation repo
+- **Date:** 2026-11-29 · **Status:** Accepted
+- **Context:** neo4j has roughly 30× relate's source. The machine gives WSL about 6 GB of RAM, and the extractor sandbox is capped at 3 GB.
+- **Decision:** Skip neo4j for now. Work with earth-kg first, then relate.
+- **Alternatives:** Index a subset of neo4j's modules; raise WSL's memory and the cap.
+- **Consequences:** The "large repo" leg of the evaluation plan (D2) is open. Revisit once the pipeline streams large repos in layers, as CLAUDE.md requires.

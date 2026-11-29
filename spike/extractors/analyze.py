@@ -1,11 +1,10 @@
-"""Summarize extractor outputs for one repo: coverage, locations, provenance, call resolution.
+"""Summarize graphify output for one repo: coverage, locations, provenance, call resolution.
 
 Usage: docker compose run --rm analyze <repo-name>   (reads /repos/<repo> and /out/<tool>/<repo>)
 """
 import collections
 import json
 import pathlib
-import sqlite3
 import sys
 
 REPOS = pathlib.Path("/repos")
@@ -39,25 +38,6 @@ def run_info(out):
     return info
 
 
-def codegraph(out, src):
-    c = sqlite3.connect(f"file:{out / 'codegraph.db'}?mode=ro&immutable=1", uri=True)
-    q = lambda s: c.execute(s).fetchall()
-    covered = {f for (f,) in q("select distinct file_path from nodes where kind != 'file'")}
-    calls = q("select count(*) from edges where kind='calls'")[0][0]
-    unresolved_calls = q("select count(*) from unresolved_refs where reference_kind='calls'")[0][0]
-    return {
-        "nodes": q("select count(*) from nodes")[0][0],
-        "edges": q("select count(*) from edges")[0][0],
-        "nodes_by_kind": dict(q("select kind, count(*) from nodes group by 1 order by 2 desc")),
-        "edges_by_kind_provenance": {f"{k}/{p}": n for k, p, n in q("select kind, coalesce(provenance,'-'), count(*) from edges group by 1,2 order by 3 desc")},
-        "nodes_with_line_range": q("select count(*) from nodes where end_line >= start_line and start_line > 0")[0][0],
-        "edges_with_line": q("select count(*) from edges where line is not null")[0][0],
-        "call_resolution": f"{calls} resolved, {unresolved_calls} unresolved",
-        "entry_points": dict(q("select kind, count(*) from nodes where kind in ('route','endpoint','main') group by 1")),
-        "coverage": coverage(src, covered),
-    }
-
-
 def graphify(out, src):
     g = json.loads((out / "graph.json").read_text())
     nodes, edges = g["nodes"], g["links"]
@@ -79,7 +59,7 @@ def main(name):
     repo = REPOS / name
     src = source_files(repo)
     report = {"repo": name, "source_files": len(src)}
-    for tool, fn in (("codegraph", codegraph), ("graphify", graphify)):
+    for tool, fn in (("graphify", graphify),):
         out = OUT / tool / name
         if not (out / "run.json").exists():
             continue

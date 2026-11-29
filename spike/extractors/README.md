@@ -1,11 +1,11 @@
 # Extractor spike (D6)
 
-Goal: choose the structure extractor for the repo model, comparing
-[codegraph](https://github.com/colbymchenry/codegraph) 1.6.2 and
-[graphify](https://github.com/Graphify-Labs/graphify) (graphifyy 0.9.109)
-on the three evaluation repos (D2), pinned in `repos.tsv`.
+Chose the structure extractor for the repo model: **graphify** (graphifyy 0.9.109), over
+[codegraph](https://github.com/colbymchenry/codegraph) 1.6.2. See D6 and `RESULTS.md`.
+codegraph's harness has been removed; this directory now runs graphify on the evaluation
+repos pinned in `repos.tsv` (neo4j deferred, D13).
 
-Run: `./run.sh` (or `REPOS=relate ./run.sh codegraph`), then `docker compose run --rm analyze <repo>`.
+Run: `./run.sh` (or `REPOS=relate ./run.sh`), then `docker compose run --rm analyze <repo>`.
 Outputs land in `work/out/<tool>/<repo>/` (gitignored).
 
 ## Isolation
@@ -17,7 +17,7 @@ Everything runs through Docker Compose (`compose.yaml`).
   - 3 GB memory, 4 CPUs, a PID limit, all capabilities dropped
   - a 1-hour timeout
 
-Telemetry is disabled for both tools.
+Telemetry is disabled.
 
 ## Criteria
 1. **Language coverage:** TypeScript (earth-kg), Rust (relate), Java/Scala (neo4j). Measured as the fraction of source files that yield symbols.

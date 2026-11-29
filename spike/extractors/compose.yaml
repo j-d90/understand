@@ -27,13 +27,6 @@ services:
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: [no-new-privileges:true]
 
-  codegraph:
-    <<: *sandbox
-    build: { context: ., dockerfile: codegraph.Dockerfile }
-    volumes:
-      - repos:/repos:ro
-      - ./work/out/codegraph:/out
-
   graphify:
     <<: *sandbox
     build: { context: ., dockerfile: graphify.Dockerfile }

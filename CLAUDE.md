@@ -92,7 +92,7 @@ The expedition is a presentation layer over the model above. Same engine must su
 
 Non-goals for the MVP: full node-and-edge graph visualization, IDE plugin, GitHub app / PR bot, narrated audio or video tours, live collaboration.
 
-Language-agnostic by design, via a multi-language extractor (D3, D6). Bring up repos in order: earth-kg (TypeScript), then relate (Rust), then neo4j (Java/Scala). Degrade gracefully (static analysis plus clearly labeled LLM-inferred edges) when a language is weakly supported or the repo cannot be run.
+Language-agnostic by design, via a multi-language extractor (D3, D6). Bring up repos in order: earth-kg (TypeScript), then relate (Rust); neo4j (Java/Scala) is deferred (D13). Degrade gracefully (static analysis plus clearly labeled LLM-inferred edges) when a language is weakly supported or the repo cannot be run.
 
 ## Evaluation plan
 
@@ -118,12 +118,11 @@ Use three repos: one of the owner's own AI-written projects, a mid-size open-sou
 ## Decisions made (details in `docs/decisions.md`)
 
 - Name: Understand (D1). Evaluation repos: earth-kg, relate, neo4j (D2). Language-agnostic (D3).
-- Everything runs in Docker (D4). Repo model in a Cypher graph store (D5). Structure from an existing extractor (D6).
+- Everything runs in Docker (D4). Repo model in a Cypher graph store (D5). Structure extracted by graphify, plus our own span, entry-point and edge-verification passes (D6).
 - Web app, 3D-first, walking control flows (D7, D8). Sandbox: local Docker containers, never the host (D9).
 - Theme: grounded adventurous archaeology, inspiration only, no franchise IP (D10). Explain-it-back: pure conversation, agent-assessed (D11).
 
 ## Open decisions (ask the owner; do not assume)
 
 - Graph store: Neo4j vs. RelateDB (D5).
-- Extractor: codegraph vs. graphify, pending a spike on the three evaluation repos (D6).
 - 3D rendering stack, symbol set, and visual encoding of provenance (D8).
