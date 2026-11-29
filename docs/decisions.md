@@ -119,3 +119,10 @@ Status is **Accepted** (owner confirmed) or **Proposed** (needs owner confirmati
 - **Decision:** Skip neo4j for now. Work with earth-kg first, then relate.
 - **Alternatives:** Index a subset of neo4j's modules; raise WSL's memory and the cap.
 - **Consequences:** The "large repo" leg of the evaluation plan (D2) is open. Revisit once the pipeline streams large repos in layers, as CLAUDE.md requires.
+
+## D14. Graph store: Relate (embedded, Python)
+- **Date:** 2026-11-29 · **Status:** Accepted
+- **Context:** D5 left Neo4j vs. Relate open. The owner wants to try Relate. It is Apache-2.0, embedded, runs Cypher 25, and works in-process from Python (`relate-db`). `relate serve` can expose the same store over Bolt/HTTP later.
+- **Decision:** Store each repo model in a Relate store file, one per repo and commit (`data/<repo>/<commit>/model.rl`), written by the Python pipeline. Pin `relate-db==1.4.0`. Every release is under two weeks old (the project started 2026-11-04), so the image checks the wheel against its published PyPI sha256 before installing.
+- **Alternatives:** Neo4j Community in Docker: more mature, with a built-in browser, but a server to run.
+- **Consequences:** No database server to run for the pipeline. Keep Cypher to a portable subset, so a move to Neo4j stays cheap (both speak Cypher; Relate can `push` to Neo4j). The working set must fit in memory, which is fine for earth-kg and relate. A young dependency means expect bugs: pin the version, and upgrade deliberately.

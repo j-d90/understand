@@ -1,0 +1,46 @@
+# Understand: everything runs here (D4). Drive it with scripts/build.sh and scripts/test.sh.
+# Repo clones live only in the `repos` volume. Only `fetch` has network (D9).
+
+x-sandbox: &sandbox
+  build: { context: pipeline }
+  network_mode: none
+  user: "${UID:-1000}:${GID:-1000}"
+  mem_limit: 3g
+  memswap_limit: 3g
+  cpus: 4
+  pids_limit: 512
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  fetch:
+    build: { context: pipeline, dockerfile: fetch.Dockerfile }
+    environment: { REPO: "${REPO:-}", URL: "${URL:-}", SHA: "${SHA:-}" }
+    volumes: [repos:/repos]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+
+  pipeline:
+    <<: *sandbox
+    entrypoint: ["python", "-m", "understand.build"]
+    volumes:
+      - repos:/repos:ro
+      - ./data:/data
+      - ./pipeline:/app:ro
+
+  query:
+    <<: *sandbox
+    entrypoint: ["python", "-m", "understand.query"]
+    volumes:
+      - ./data:/data:ro
+      - ./pipeline:/app:ro
+
+  test:
+    <<: *sandbox
+    entrypoint: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "/app/tests"]
+    volumes:
+      - ./pipeline:/app:ro
+
+volumes:
+  repos:

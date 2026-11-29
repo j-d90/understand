@@ -118,11 +118,10 @@ Use three repos: one of the owner's own AI-written projects, a mid-size open-sou
 ## Decisions made (details in `docs/decisions.md`)
 
 - Name: Understand (D1). Evaluation repos: earth-kg, relate, neo4j (D2). Language-agnostic (D3).
-- Everything runs in Docker (D4). Repo model in a Cypher graph store (D5). Structure extracted by graphify, plus our own span, entry-point and edge-verification passes (D6).
+- Everything runs in Docker (D4). Repo model in Relate, an embedded Cypher graph store (D5, D14). Structure extracted by graphify, plus our own span, entry-point and edge-verification passes (D6).
 - Web app, 3D-first, walking control flows (D7, D8). Sandbox: local Docker containers, never the host (D9).
 - Theme: grounded adventurous archaeology, inspiration only, no franchise IP (D10). Explain-it-back: pure conversation, agent-assessed (D11).
 
 ## Open decisions (ask the owner; do not assume)
 
-- Graph store: Neo4j vs. RelateDB (D5).
 - 3D rendering stack, symbol set, and visual encoding of provenance (D8).
