@@ -5,15 +5,17 @@ Goal: choose the structure extractor for the repo model, comparing
 [graphify](https://github.com/Graphify-Labs/graphify) (graphifyy 0.9.109)
 on the three evaluation repos (D2), pinned in `repos.tsv`.
 
-Run: `./run.sh` (or `./run.sh codegraph`). Outputs land in `work/out/<tool>/<repo>/` (gitignored).
+Run: `./run.sh` (or `REPOS=relate ./run.sh codegraph`), then `docker compose run --rm analyze <repo>`.
+Outputs land in `work/out/<tool>/<repo>/` (gitignored).
 
 ## Isolation
-Repos are cloned on the host. No repo code runs during cloning or indexing.
-Extraction runs in a container with:
-- no network (`--network none`)
-- the repo mounted read-only
-- 3 GB memory, 4 CPUs, a PID limit, all capabilities dropped
-- a 1-hour timeout
+Everything runs through Docker Compose (`compose.yaml`).
+- The `fetch` service shallow-clones each repo into the `repos` Docker volume. It is the only service with network. Repos never land on the host, and no repo code runs during cloning or indexing.
+- Extraction and analysis run with:
+  - no network (`network_mode: none`)
+  - the repo mounted read-only
+  - 3 GB memory, 4 CPUs, a PID limit, all capabilities dropped
+  - a 1-hour timeout
 
 Telemetry is disabled for both tools.
 

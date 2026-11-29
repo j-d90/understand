@@ -1,39 +1,30 @@
 #!/usr/bin/env bash
-# Extractor spike: index each evaluation repo with each extractor, in Docker.
+# Extractor spike: index each evaluation repo with each extractor, via Docker Compose.
 # Usage: [REPOS="earth-kg relate"] ./run.sh [tool ...]   (tools: codegraph graphify; default both)
-# Repos are cloned on the host (no repo code runs). Extraction runs in a
-# container with no network, the repo mounted read-only, and resource limits.
+# Repos are cloned by the `fetch` service into a Docker volume (never onto the host).
+# Extractors run with no network, the repo read-only, and resource limits (compose.yaml).
 set -euo pipefail
 cd "$(dirname "$0")"
 TOOLS=("${@:-codegraph graphify}"); TOOLS=(${TOOLS[*]})
-WORK=work
-mkdir -p "$WORK/repos" "$WORK/out"
+export UID GID="$(id -g)"
+mkdir -p work/out/codegraph work/out/graphify
 
-for tool in "${TOOLS[@]}"; do
-  docker build -q -t "understand-spike-$tool" -f "$tool.Dockerfile" . >/dev/null
-done
+timeout 20 docker info >/dev/null 2>&1 || { echo "Docker daemon not responding" >&2; exit 1; }
+timeout 900 docker compose build -q fetch "${TOOLS[@]}"
 
 grep -v '^#' repos.tsv | while IFS=$'\t' read -r name url sha; do
   if [ -n "${REPOS:-}" ] && [[ " $REPOS " != *" $name "* ]]; then continue; fi
-  dir="$WORK/repos/$name"
-  if [ ! -d "$dir/.git" ]; then
-    git init -q "$dir"
-    git -C "$dir" fetch -q --depth 1 "$url" "$sha"
-    git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD
-  fi
+  start=$(date +%s)
+  REPO="$name" URL="$url" SHA="$sha" timeout 1800 docker compose run --rm -T fetch
+  echo "fetch $name $(( $(date +%s) - start ))s"
   for tool in "${TOOLS[@]}"; do
-    out="$WORK/out/$tool/$name"; rm -rf "$out"; mkdir -p "$out"
     start=$(date +%s)
     set +e
-    timeout 3600 docker run --rm --network none \
-      --memory 3g --memory-swap 3g --cpus 4 --pids-limit 512 \
-      --cap-drop ALL --security-opt no-new-privileges \
-      --user "$(id -u):$(id -g)" -e HOME=/tmp \
-      -v "$PWD/$dir:/src:ro" -v "$PWD/$out:/out" \
-      "understand-spike-$tool"
+    REPO="$name" timeout 3600 docker compose run --rm -T "$tool"
     code=$?
     set -e
-    echo "{\"tool\":\"$tool\",\"repo\":\"$name\",\"commit\":\"$sha\",\"exit\":$code,\"seconds\":$(( $(date +%s) - start ))}" > "$out/run.json"
-    echo "$tool $name exit=$code $(( $(date +%s) - start ))s"
+    secs=$(( $(date +%s) - start ))
+    echo "{\"tool\":\"$tool\",\"repo\":\"$name\",\"commit\":\"$sha\",\"exit\":$code,\"seconds\":$secs}" > "work/out/$tool/$name/run.json"
+    echo "$tool $name exit=$code ${secs}s"
   done
 done
