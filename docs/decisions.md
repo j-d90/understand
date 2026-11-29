@@ -99,3 +99,14 @@ Status is **Accepted** (owner confirmed) or **Proposed** (needs owner confirmati
 - **Recorded criteria:** The agent still writes down, behind the scenes, the criteria it used and its assessment for each one, each criterion citing the repo model. This makes scores comparable across guided vs. control runs, checkable for grader drift, and auditable against the map. The user never sees a rubric unless they ask.
 - **Alternatives:** A visible rubric or checklist; purely free-form judgment with no recorded criteria.
 - **Consequences:** Validating the grader means checking recorded criteria against owner judgment on the regression set.
+
+## D12. Fourth provenance label: `static-heuristic`
+- **Date:** 2026-11-29 · **Status:** Accepted
+- **Context:** The extractor spike (earth-kg) showed both candidate tools emitting edges resolved by pattern rather than proof: JSX renders (codegraph `heuristic`), and callbacks passed as arguments (graphify `INFERRED`). These are neither proven nor LLM guesses.
+- **Decision:** There are four provenance labels:
+  - `static-resolved`: resolved from source by the analyzer
+  - `static-heuristic`: matched by the analyzer using patterns or name resolution, plausible but not proven
+  - `dynamically-observed`
+  - `llm-inferred`
+- **Alternatives:** Fold heuristic edges into `static-resolved` (overstates certainty), or into `llm-inferred` (understates it, and confuses the source of the claim).
+- **Consequences:** Every extractor adapter must map its native tags onto these four labels, conservatively when unsure. Probes can upgrade `static-heuristic` to `dynamically-observed`. The UI and voice need a distinct "the analyzer matched this by pattern" register.

@@ -38,7 +38,7 @@ These drive every design decision. Treat them as requirements.
 
 The user must always know which parts of the map are proven and which are guessed.
 
-- Every edge and claim carries **provenance**: `static-resolved`, `dynamically-observed`, or `llm-inferred`. Surface this in the UI and in the companion's voice ("I confirmed this by running it" vs. "I'm guessing from the names").
+- Every edge and claim carries **provenance**: `static-resolved`, `static-heuristic`, `dynamically-observed`, or `llm-inferred` (D12). Surface this in the UI and in the companion's voice ("I confirmed this by running it" vs. "the analyzer matched this by pattern" vs. "I'm guessing from the names").
 - Every statement about the code cites file and line range. Run an automated verification pass that rechecks citations against the actual source before showing a claim.
 - Never present an inferred behavior as fact. If unsure, say so and offer to probe it (run it).
 - A confidently wrong guide is worse than no guide. Calibrated trust is the core of the product.
